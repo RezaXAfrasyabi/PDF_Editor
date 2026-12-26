@@ -1,0 +1,3 @@
+.\tessdata
+eng.traineddata (English)
+fas.traineddata (Persian)
