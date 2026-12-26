@@ -2,8 +2,8 @@ import math
 import os
 
 import pymupdf
-from PySide6.QtCore import (QBuffer, QIODevice, QMimeData, QPointF, QRectF, QSettings, QSize,
-                            QStandardPaths, Qt, QTimer, Signal)
+from PySide6.QtCore import (QBuffer, QIODevice, QItemSelectionModel, QMimeData, QPointF, QRectF,
+                            QSettings, QSize, QStandardPaths, Qt, QTimer, Signal)
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QIcon, QImage, QKeySequence, QPainter,
                            QPen, QPixmap)
 from PySide6.QtWidgets import (
@@ -93,6 +93,9 @@ class PageList(QListWidget):
 
     def rows(self):
         return sorted(self.row(i) for i in self.selectedItems())
+
+    def show_only(self, row):
+        self.setCurrentRow(row, QItemSelectionModel.SelectionFlag.ClearAndSelect)
 
     def target_row(self, y):
         for row in range(self.count()):
@@ -812,7 +815,7 @@ class MainWindow(QMainWindow):
             self.view.verticalScrollBar().setValue(self.view.verticalScrollBar().minimum())
 
     def step(self, delta):
-        self.thumbs.setCurrentRow(
+        self.thumbs.show_only(
             max(0, min(self.page + delta, self.engine.doc.page_count - 1)))
 
     def change_zoom(self, factor):
@@ -1378,6 +1381,7 @@ class MainWindow(QMainWindow):
         self.commit_editor()
         rows, page = self.thumbs.rows() or [self.page], self.page
         if self.apply(lambda: self.engine.rotate_pages(rows, degrees), "Rotated.", show=page):
+            self.thumbs.clearSelection()
             for n in rows:
                 self.thumbs.item(n).setSelected(True)
             self.fit_page()
@@ -1447,7 +1451,7 @@ class MainWindow(QMainWindow):
         self.match = index
         page, element = self.matches[index]
         if page != self.page:
-            self.thumbs.setCurrentRow(page)
+            self.thumbs.show_only(page)
         self.view.select_places([("text", element.rect)])
         self.view.ensureVisible(self.view.display_rect(element.rect), 80, 80)
         self._show_match_count()
