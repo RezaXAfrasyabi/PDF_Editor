@@ -159,6 +159,40 @@ def _missing_chars(font, text):
     return missing
 
 
+_COMMON = [c for c in (*range(0x20, 0x7F), *range(0xA1, 0x100)) if c != 0xAD]
+
+
+def _common_characters(cmap, font_file):
+    head, start, rest = cmap.partition(b"endcodespacerange")
+    body, end, tail = rest.partition(b"endcmap")
+    if not font_file or not end or b"[" in body:
+        return cmap
+    font, codes = pymupdf.Font(fontbuffer=font_file), {}
+    for kind, entries in re.findall(rb"beginbf(char|range)(.*?)endbf", body, re.S):
+        values = re.findall(rb"<([0-9A-Fa-f]+)>", entries)
+        if kind == b"char":
+            codes.update((int(glyph, 16), text) for glyph, text in zip(values[::2], values[1::2]))
+            continue
+        for first, last, text in zip(values[::3], values[1::3], values[2::3]):
+            for step in range(int(last, 16) - int(first, 16) + 1):
+                codes[int(first, 16) + step] = b"%0*x" % (len(text), int(text, 16) + step)
+    done, changed = set(), False
+    for char in _COMMON:
+        glyph = font.has_glyph(char)
+        text = codes.get(glyph)
+        if not glyph or glyph in done or text is None or len(text) != 4:
+            continue
+        done.add(glyph)
+        if int(text, 16) != char and font.has_glyph(int(text, 16)) == glyph:
+            codes[glyph], changed = b"%04x" % char, True
+    if not changed:
+        return cmap
+    lines = [b"<%04x> <%s>" % item for item in sorted(codes.items())]
+    blocks = [lines[i:i + 100] for i in range(0, len(lines), 100)]
+    return head + start + b"\n" + b"".join(
+        b"%d beginbfchar\n%s\nendbfchar\n" % (len(b), b"\n".join(b)) for b in blocks) + end + tail
+
+
 class Snapshot:
     CUT = b"\nendobj\n"
 
@@ -277,9 +311,22 @@ class PdfEngine:
             page.set_rotation(0)
             self._edited = True
             self._forget(pno)
+            first_new = self.doc.xref_length()
             yield page
+            self._use_common_characters(first_new)
             self.doc[pno].set_rotation(rotation)
             self._forget(pno)
+
+    def _use_common_characters(self, first_new):
+        for xref in range(first_new, self.doc.xref_length()):
+            kind, value = self.doc.xref_get_key(xref, "ToUnicode")
+            if kind != "xref":
+                continue
+            target = int(value.split()[0])
+            old = self.doc.xref_stream(target)
+            new = _common_characters(old, self.doc.extract_font(xref)[3])
+            if new != old:
+                self.doc.update_stream(target, new)
 
     @property
     def can_undo(self):
