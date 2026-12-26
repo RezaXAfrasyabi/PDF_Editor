@@ -105,6 +105,15 @@ Text recognition also needs language files, which the download above already inc
 - [PySide6](https://doc.qt.io/qtforpython-6/) (Qt) for the interface
 - [Tesseract](https://github.com/tesseract-ocr/tesseract) language data for text recognition
 
+## License
+
+Copyright (c) 2026 Reza Afrasyabi [rezaafrasyabi.com](https://rezaafrasyabi.com)
+
+The code in this repository is under the [MIT License](LICENSE.md).
+
+The libraries it uses have their own licenses. PyMuPDF is under [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) or a commercial license from Artifex, so the Windows download, which includes it, is also subject to those terms.
+
 ## Author
 
 Made by **Reza Afrasyabi** · [rezaafrasyabi.com](https://rezaafrasyabi.com)
+
