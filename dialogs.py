@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 import theme
 from pdf_engine import FAMILIES, TextStyle
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 DEVELOPER = "Reza Afrasyabi"
 WEBSITE = "https://rezaafrasyabi.com"
 PICTURES = "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
